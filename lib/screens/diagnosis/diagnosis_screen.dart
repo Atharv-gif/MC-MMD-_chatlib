@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle; // Import for assets
+// import 'dart:io'; // Remove File import
+// import 'dart:typed_data'; // Remove ByteData import
+// import 'package:path/path.dart' as p; // Remove path import
+// import 'package:path_provider/path_provider.dart'; // Remove path_provider import
+// import 'package:sqflite/sqflite.dart'; // Remove sqflite import
+
 import '../../theme/app_theme.dart';
 import '../../widgets/glass_container.dart';
 import '../../models/chief_complaint.dart';
-import '../../services/excel_service.dart';
+// import '../../services/excel_service.dart'; // Remove ExcelService import
 import 'complaint_details_screen.dart';
-import 'dart:io';
-import 'package:path/path.dart' as path;
+// import 'dart:io'; // Already imported
+// import 'package:path/path.dart' as path; // Already imported with prefix 'p'
 
 class DiagnosisScreen extends StatefulWidget {
   const DiagnosisScreen({super.key});
@@ -16,62 +23,88 @@ class DiagnosisScreen extends StatefulWidget {
 
 class _DiagnosisScreenState extends State<DiagnosisScreen> {
   final List<ChiefComplaint> _allComplaints = [];
-  final List<ChiefComplaint> _filteredComplaints = [];
+  List<ChiefComplaint> _filteredComplaints = []; // Make it non-final
   final List<ChiefComplaint> _selectedComplaints = [];
-  // Define some common complaints (can be loaded from Excel or hardcoded)
-  final List<ChiefComplaint> _commonComplaints = [
-    ChiefComplaint(id: 'cc1', name: 'Fever'),
-    ChiefComplaint(id: 'cc2', name: 'Cough'),
-    ChiefComplaint(id: 'cc3', name: 'Headache'),
-    ChiefComplaint(id: 'cc4', name: 'Sore Throat'),
-    ChiefComplaint(id: 'cc5', name: 'Fatigue'),
-    ChiefComplaint(id: 'cc6', name: 'Body Aches'),
-    ChiefComplaint(id: 'cc7', name: 'Nausea'),
-    ChiefComplaint(id: 'cc8', name: 'Shortness of Breath'),
+  // REMOVE Common Complaints List
+  // final List<ChiefComplaint> _commonComplaints = [ ... ];
+
+  // +++ ADD Common Symptoms Logic +++
+  List<ChiefComplaint> _commonComplaintsForDisplay = []; // To store actual objects
+  // Define common symptom names (adjust as needed)
+  final List<String> _commonSymptomNames = [
+    'Fever', 'Cough', 'Headache', 'Sore Throat', 'Fatigue', 
+    'Body Aches', 'Nausea', 'Shortness of Breath', 'Abdominal pain' 
   ];
+  // +++ END Common Symptoms Logic +++
+
   bool _isLoading = true;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
-  
+  // Database? _database; // Remove database instance variable
+
   @override
   void initState() {
     super.initState();
-    _loadComplaints();
+    // _loadComplaintsFromDb(); // Remove old DB loading call
+    _loadComplaintsFromAsset(); // Call the new Asset loading function
   }
-  
+
   @override
   void dispose() {
     _searchController.dispose();
+    // _database?.close(); // Remove database closing
     super.dispose();
   }
-  
-  Future<void> _loadComplaints() async {
+
+  // Remove _loadComplaintsFromDb function
+  /*
+  Future<void> _loadComplaintsFromDb() async {
+    // ... removed database loading code ...
+  }
+  */
+
+  // Remove _getDatabasePath helper function
+  /*
+  Future<String> _getDatabasePath(String dbName) async {
+    // ... removed database path helper code ...
+  }
+  */
+
+  // +++ Add Function to load complaints from asset file +++
+  Future<void> _loadComplaintsFromAsset() async {
     setState(() => _isLoading = true);
     String? errorMsg;
-    
+
     try {
-      // Updated path: Assumes cc.xlsx is directly inside medical_diagnosis_app
-      const String excelPath = "cc.xlsx"; 
-      debugPrint('[DiagnosisScreen] Attempting to load complaints from: $excelPath');
-      final file = File(excelPath);
-      final fileExists = await file.exists();
-      
-      if (!fileExists) {
-         final absolutePath = path.absolute(file.path);
-         // Updated error message to reflect the new expected location
-         errorMsg = 'Excel file not found: $absolutePath. Ensure cc.xlsx is inside the medical_diagnosis_app folder.';
-      } else {
-        final complaints = await ExcelService.loadComplaintsFromExcel(excelPath);
-        debugPrint('[DiagnosisScreen] Loaded ${complaints.length} complaints successfully.');
-        setState(() {
-          _allComplaints.clear();
-          _allComplaints.addAll(complaints);
-          _filterComplaints(_searchQuery); 
-        });
-      }
-    } catch (e) {
-      errorMsg = 'Failed to load/parse complaints: ${e.toString()}';
-      debugPrint('[DiagnosisScreen] Error loading complaints: $e');
+      final String fileContent = await rootBundle.loadString('assets/cc.txt');
+      final List<String> lines = fileContent.split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+      lines.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())); // Ensure alphabetical order
+
+      debugPrint('[DiagnosisScreen] Loaded ${lines.length} complaints from asset.');
+
+      final complaints = lines.map((term) {
+        return ChiefComplaint(
+          id: term, // Use term as ID
+          name: term,
+          description: '', // No description in the list
+        );
+      }).toList();
+
+      _allComplaints.clear();
+      _allComplaints.addAll(complaints);
+
+      // Populate common complaints after loading all complaints
+      _commonComplaintsForDisplay = _allComplaints
+          .where((c) => _commonSymptomNames.any((name) => c.name.toLowerCase() == name.toLowerCase()))
+          .toList();
+      debugPrint('[DiagnosisScreen] Found ${_commonComplaintsForDisplay.length} common symptoms for display.');
+
+      // Initialize _filteredComplaints, but keep it empty until search
+      _filteredComplaints = [];
+
+    } catch (e, stackTrace) {
+      errorMsg = 'Failed to load complaints from asset: ${e.toString()}';
+      debugPrint('[DiagnosisScreen] Error loading complaints from asset: $e\n$stackTrace');
     } finally {
        setState(() => _isLoading = false);
        if (errorMsg != null && mounted) {
@@ -79,17 +112,22 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
        }
     }
   }
-  
+  // +++ END Function to load complaints from asset file +++
+
+
   void _filterComplaints(String query) {
     _searchQuery = query.toLowerCase();
     setState(() {
       if (_searchQuery.isEmpty) {
-        _filteredComplaints.clear(); // Don't show the full list initially unless searched
+        _filteredComplaints = []; // Clear results if search is empty
       } else {
-        _filteredComplaints.clear();
-        _filteredComplaints.addAll(
-          ExcelService.searchComplaints(_allComplaints, _searchQuery),
-        );
+        // Filter from the complete list loaded from DB
+        _filteredComplaints = _allComplaints.where((complaint) {
+          // Make comparison case-insensitive
+          return complaint.name.toLowerCase().contains(_searchQuery); 
+        }).toList();
+        // +++ Add Debug Print +++
+        debugPrint('[DiagnosisScreen] Filtered: ${_filteredComplaints.length} results for "$_searchQuery"');
       }
     });
   }
@@ -133,10 +171,12 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
   
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context); // Get theme for consistent styling
+
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Select Symptoms'),
+        title: const Text('What brings you in today?'), // Patient-friendly title
         actions: [
           if (_selectedComplaints.isNotEmpty)
             Padding(
@@ -168,11 +208,65 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 10), // Space below app bar
-                _buildSearchBar(),
+                _buildSearchBar(theme), // Pass theme
+                const SizedBox(height: 8), // Add some space
+                 Padding( // Add instruction text
+                   padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                   child: Text(
+                     'Please add your main symptoms first. We\'ll ask for more details later.',
+                     style: AppTheme.captionStyle.copyWith(color: theme.hintColor),
+                   ),
+                 ),
                 const SizedBox(height: 20),
                 if (_selectedComplaints.isNotEmpty)
-                  _buildSelectedComplaintsSection(),
-                 // Show Common Complaints only if search is empty
+                  _buildSelectedComplaintsSection(theme), // Pass theme
+                // Updated UI logic: Show results only when searching
+                if (_searchQuery.isNotEmpty) ...[
+                   Text(
+                     'Search Results',
+                     style: AppTheme.subheadingStyle.copyWith(color: theme.colorScheme.primary),
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: _isLoading
+                        ? const Center(child: CircularProgressIndicator())
+                        : _filteredComplaints.isEmpty
+                            ? _buildAddCustomSymptomOption(theme) // Show 'Add Custom' option
+                            : _buildComplaintsList(theme), // Pass theme
+                  ),
+                ] else if (!_isLoading && _searchQuery.isEmpty && _allComplaints.isEmpty) ...[
+                  // Show error/empty state if loading finished but no complaints were loaded
+                  Expanded(child: _buildEmptyState('No symptoms found in the database.')),
+                ] else if (_isLoading) ...[
+                  // Show loading indicator while DB is loading initially
+                  const Expanded(child: Center(child: CircularProgressIndicator())),
+                ] else ... [
+                   // +++ ADD Common Symptoms Logic: Show common symptoms when search is empty +++
+                   Expanded(
+                     child: Column(
+                       crossAxisAlignment: CrossAxisAlignment.start,
+                       children: [
+                         Text(
+                           'Common Symptoms',
+                           style: AppTheme.subheadingStyle.copyWith(color: theme.colorScheme.primary),
+                         ),
+                         const SizedBox(height: 12),
+                         _buildCommonComplaintsSection(theme),
+                         const SizedBox(height: 10),
+                          // Optional: Add a divider or more instructions
+                         const Divider(), 
+                         Padding(
+                           padding: const EdgeInsets.symmetric(vertical: 16.0),
+                           child: _buildEmptyState('Or type in the search bar above to find more symptoms.'),
+                         ),
+                       ],
+                     ),
+                   ),
+                   // +++ END Common Symptoms Logic +++
+                ]
+
+                // REMOVE Common Complaints Section
+                /*
                 if (_searchQuery.isEmpty) ...[
                   Text(
                     'Common Symptoms',
@@ -184,7 +278,9 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
                   const Divider(),
                   const SizedBox(height: 10),
                 ],
+                */
                  // Show search results only if search is active
+                 /* This logic is moved up and modified
                 if (_searchQuery.isNotEmpty) ...[
                    Text(
                      'Search Results',
@@ -195,16 +291,11 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
                     child: _isLoading
                         ? const Center(child: CircularProgressIndicator())
                         : _filteredComplaints.isEmpty
-                            ? _buildEmptyState('No symptoms match "$_searchQuery"')
+                            ? _buildEmptyState('No symptoms match \"$_searchQuery\"')
                             : _buildComplaintsList(),
                   ),
-                ] else if (_searchQuery.isEmpty && _isLoading) ...[
-                   // Show loading indicator only when initially loading and no search
-                   const Expanded(child: Center(child: CircularProgressIndicator()))
-                ] else if (_searchQuery.isEmpty && !_isLoading && _allComplaints.isEmpty) ...[
-                   // Show error if loading failed and no search
-                   Expanded(child: _buildEmptyState('Could not load symptoms. Check Excel file.'))
-                ]
+                 ]
+                 */
               ],
             ),
           ),
@@ -213,116 +304,74 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
     );
   }
   
-  Widget _buildSearchBar() {
+  Widget _buildSearchBar(ThemeData theme) { // Accept theme
     return GlassContainer(
-      isDense: true, // Less prominent background for search bar
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: TextField(
         controller: _searchController,
         decoration: InputDecoration(
-          hintText: 'Search all symptoms (e.g., dizziness)...',
-          prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.primary),
+          hintText: 'Search for your main concern...', // Patient-friendly hint
+          prefixIcon: Icon(Icons.search, color: theme.iconTheme.color), // Use theme color
           border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          suffixIcon: _searchQuery.isNotEmpty
-            ? IconButton(
-                icon: Icon(Icons.clear, color: Theme.of(context).colorScheme.secondary),
-                onPressed: () {
-                  _searchController.clear();
-                  _filterComplaints('');
-                },
-              )
-            : null,
+          hintStyle: TextStyle(color: theme.hintColor), // Use theme color
         ),
-        style: AppTheme.bodyStyle,
+        style: AppTheme.bodyStyle.copyWith(color: theme.textTheme.bodyLarge?.color), // Use theme color
         onChanged: _filterComplaints,
       ),
     );
   }
   
-  Widget _buildSelectedComplaintsSection() {
+  Widget _buildSelectedComplaintsSection(ThemeData theme) { // Accept theme
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Selected Symptoms (${_selectedComplaints.length})',
-          style: AppTheme.subheadingStyle,
+          'Selected Symptoms',
+          style: AppTheme.subheadingStyle.copyWith(color: theme.colorScheme.primary), // Use theme color
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: 45, // Adjust height based on chip size
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: _selectedComplaints.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final complaint = _selectedComplaints[index];
+        GlassContainer(
+          child: Wrap(
+            spacing: 8.0,
+            runSpacing: 8.0,
+            children: _selectedComplaints.map((complaint) {
               return Chip(
-                label: Text(complaint.name),
+                label: Text(complaint.name, style: theme.textTheme.labelLarge), // Use theme style
                 onDeleted: () => _toggleComplaintSelection(complaint),
-                deleteIcon: const Icon(Icons.close, size: 16),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                deleteIconColor: theme.colorScheme.onSecondary, // Use theme color
+                backgroundColor: theme.colorScheme.secondary, // Use theme color
+                padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
               );
-            },
+            }).toList(),
           ),
         ),
         const SizedBox(height: 20),
+        const Divider(),
+        const SizedBox(height: 10),
       ],
     );
   }
 
-  Widget _buildCommonComplaintsGrid() {
-    return Wrap(
-      spacing: 10.0, // Horizontal spacing
-      runSpacing: 10.0, // Vertical spacing
-      children: _commonComplaints.map((complaint) {
-        final isSelected = _selectedComplaints.any((c) => c.name == complaint.name);
-        return ActionChip(
-          avatar: isSelected ? const Icon(Icons.check, size: 18) : null,
-          label: Text(complaint.name),
-          onPressed: () => _toggleComplaintSelection(complaint),
-          backgroundColor: isSelected 
-              ? Theme.of(context).chipTheme.backgroundColor
-              : AppTheme.white.withOpacity(0.7),
-          labelStyle: isSelected 
-              ? Theme.of(context).chipTheme.labelStyle
-              : AppTheme.bodyStyle.copyWith(color: AppTheme.darkBlueText),
-          side: isSelected ? BorderSide.none : BorderSide(color: AppTheme.mediumGrey),
-        );
-      }).toList(),
-    );
-  }
-  
-  Widget _buildComplaintsList() {
+  Widget _buildComplaintsList(ThemeData theme) { // Accept theme
+    // Add check in case list is somehow empty despite search query
+    if (_filteredComplaints.isEmpty && _searchQuery.isNotEmpty) {
+      // This is now handled by _buildAddCustomSymptomOption, but keep check for safety
+       return _buildEmptyState('No symptoms match "$_searchQuery"');
+    }
     return ListView.separated(
-      padding: const EdgeInsets.only(top: 0, bottom: 16), // Add padding at the bottom
       itemCount: _filteredComplaints.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 10),
+      separatorBuilder: (context, index) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final complaint = _filteredComplaints[index];
         final isSelected = _selectedComplaints.any((c) => c.name == complaint.name);
-        
-        return GlassContainer(
-          isDense: true,
-          padding: const EdgeInsets.all(0), // ListTile has its own padding
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            title: Text(complaint.name, style: AppTheme.bodyStyle.copyWith(fontWeight: FontWeight.w500)),
-            subtitle: complaint.description.isNotEmpty
-                ? Text(
-                    complaint.description,
-                    style: AppTheme.captionStyle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  )
-                : null,
-            trailing: Icon(
-              isSelected ? Icons.check_circle : Icons.add_circle_outline,
-              color: isSelected ? Theme.of(context).colorScheme.primary : Colors.grey,
-            ),
-            onTap: () => _toggleComplaintSelection(complaint),
+        return ListTile(
+          title: Text(complaint.name, style: theme.textTheme.titleMedium), // Use theme style
+          // subtitle: Text(complaint.description, style: AppTheme.listTileSubtitleStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: Icon(
+            isSelected ? Icons.check_box : Icons.check_box_outline_blank,
+            color: isSelected ? theme.colorScheme.primary : theme.iconTheme.color, // Use theme color
           ),
+          onTap: () => _toggleComplaintSelection(complaint),
         );
       },
     );
@@ -330,27 +379,80 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
   
   Widget _buildEmptyState(String message) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 30.0, horizontal: 20.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.search_off,
-              size: 64,
-              color: Colors.grey.shade400,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: AppTheme.bodyStyle.copyWith(
-                color: Colors.grey,
-              ),
-            ),
-          ],
-        ),
+      child: Text(
+        message,
+        style: AppTheme.bodyStyle.copyWith(color: Theme.of(context).hintColor),
+        textAlign: TextAlign.center,
       ),
     );
   }
+
+  // +++ ADD Common Symptoms Logic: Widget to build common symptoms section +++
+  Widget _buildCommonComplaintsSection(ThemeData theme) {
+    if (_commonComplaintsForDisplay.isEmpty) {
+      return const Text('No common symptoms configured or found.'); // Fallback
+    }
+    return GlassContainer(
+      child: Wrap(
+        spacing: 8.0,
+        runSpacing: 8.0,
+        children: _commonComplaintsForDisplay.map((complaint) {
+           final isSelected = _selectedComplaints.any((c) => c.name == complaint.name);
+           return ActionChip(
+             avatar: isSelected ? Icon(Icons.check, size: 18, color: theme.colorScheme.onPrimary) : null,
+             label: Text(complaint.name),
+             onPressed: () => _toggleComplaintSelection(complaint),
+             backgroundColor: isSelected ? theme.colorScheme.primary : theme.chipTheme.backgroundColor,
+             labelStyle: TextStyle(
+               color: isSelected ? theme.colorScheme.onPrimary : theme.textTheme.bodyMedium?.color,
+             ),
+             side: isSelected ? null : BorderSide(color: theme.dividerColor),
+          );
+        }).toList(),
+      ),
+    );
+  }
+  // +++ END Common Symptoms Logic +++
+
+  // +++ ADD Widget to show "Add Custom Symptom" option +++
+  Widget _buildAddCustomSymptomOption(ThemeData theme) {
+    // Create a temporary complaint object for the custom symptom
+    final customComplaint = ChiefComplaint(
+      id: _searchQuery, // Use query as ID for simplicity, ensure uniqueness if needed
+      name: _searchQuery,
+      description: 'Custom symptom added by user',
+    );
+    final isSelected = _selectedComplaints.any((c) => c.name == customComplaint.name);
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center, // Center content vertically
+      crossAxisAlignment: CrossAxisAlignment.center, // Center content horizontally
+      children: [
+        Text(
+          'No matches found for "$_searchQuery".',
+          style: AppTheme.bodyStyle.copyWith(color: theme.hintColor),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 20),
+        ElevatedButton.icon(
+          icon: Icon(isSelected ? Icons.check : Icons.add_circle_outline),
+          label: Text(isSelected ? '"$_searchQuery" Added' : 'Add "$_searchQuery" as a symptom'),
+          onPressed: isSelected ? null : () => _toggleComplaintSelection(customComplaint), // Disable if already added
+          style: ElevatedButton.styleFrom(
+            backgroundColor: theme.colorScheme.primary,
+            foregroundColor: theme.colorScheme.onPrimary,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          ),
+        ),
+         const SizedBox(height: 10),
+         if(isSelected)
+           Text(
+             'You can remove it from the "Selected Symptoms" section above.',
+             style: AppTheme.captionStyle.copyWith(color: theme.hintColor),
+             textAlign: TextAlign.center,
+           ),
+      ],
+    );
+  }
+  // +++ END Widget +++
 } 

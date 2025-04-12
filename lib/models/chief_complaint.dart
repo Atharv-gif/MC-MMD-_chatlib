@@ -5,6 +5,7 @@ class ChiefComplaint {
   String duration = '';
   String severity = '';
   String frequency = '';
+  String additionalDetails = '';
 
   ChiefComplaint({
     required this.id,
@@ -13,6 +14,7 @@ class ChiefComplaint {
     this.duration = '',
     this.severity = '',
     this.frequency = '',
+    this.additionalDetails = '',
   });
 
   Map<String, dynamic> toJson() {
@@ -23,6 +25,7 @@ class ChiefComplaint {
       'duration': duration,
       'severity': severity,
       'frequency': frequency,
+      'additionalDetails': additionalDetails,
     };
   }
 
@@ -34,6 +37,7 @@ class ChiefComplaint {
       duration: json['duration'] ?? '',
       severity: json['severity'] ?? '',
       frequency: json['frequency'] ?? '',
+      additionalDetails: json['additionalDetails'] ?? '',
     );
   }
 } 
