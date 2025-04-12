@@ -1,18 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
 import 'package:animate_do/animate_do.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'dart:ui';
 
 import '../theme/app_theme.dart';
 import '../widgets/glass_container.dart';
 import '../services/theme_provider.dart';
-import '../services/period_tracker_provider.dart';
 import 'diagnosis/diagnosis_screen.dart';
 import 'medical_records/medical_records_screen.dart';
 import 'period_tracker/period_tracker_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
+  void _askMedicalQuestion(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Ask a Medical Question - Coming Soon!'), duration: Duration(seconds: 2)),
+    );
+    // TODO: Implement Ask Question functionality
+  }
+
+  // Placeholder function for Water Reminder action
+  void _waterReminder(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Water Reminder - Coming Soon!'), duration: Duration(seconds: 2)),
+    );
+    // TODO: Implement Water Reminder screen/functionality
+  }
+
+  // Placeholder function for Medication Reminder action
+  void _medicationReminder(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Medication Reminder - Coming Soon!'), duration: Duration(seconds: 2)),
+    );
+    // TODO: Implement Medication Reminder screen/functionality
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,84 +45,203 @@ class HomeScreen extends StatelessWidget {
       themeProvider.setToPeriodTrackerTheme(false);
     });
     
+    String userName = "User"; // Placeholder for actual user name
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight + 10),
+        child: ClipRRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 5.0, sigmaY: 5.0),
+            child: AppBar(
+              backgroundColor: colorScheme.surface.withOpacity(0.3),
+              elevation: 0,
+              systemOverlayStyle: SystemUiOverlayStyle(
+                statusBarIconBrightness: Theme.of(context).brightness == Brightness.dark ? Brightness.light : Brightness.dark,
+                statusBarBrightness: Theme.of(context).brightness,
+              ),
+              title: Padding(
+                padding: const EdgeInsets.only(left: 8.0, top: 4.0),
+                child: Image.asset(
+                  'Photos/weblogo.png',
+                  height: 32,
+                  fit: BoxFit.contain,
+                ),
+              ),
+              centerTitle: false,
+              actions: [
+                IconButton(
+                  icon: Icon(
+                    Icons.settings_outlined,
+                    color: colorScheme.onSurface.withOpacity(0.8),
+                    size: 26,
+                  ),
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Settings - Coming Soon!'), duration: Duration(seconds: 2)),
+                    );
+                  },
+                ),
+                const SizedBox(width: 12),
+              ],
+            ),
+          ),
+        ),
+      ),
       body: Container(
         decoration: AppTheme.getBackgroundDecoration(context),
         child: SafeArea(
           bottom: false,
           child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0).copyWith(top: 16.0, bottom: 40.0),
+            padding: const EdgeInsets.symmetric(horizontal: 20.0).copyWith(top: 24.0, bottom: 60.0),
             children: [
-              FadeInDown(
-                duration: const Duration(milliseconds: 500),
+              // --- Talk to Cortico AI Section Title ---
+              Padding(
+                padding: const EdgeInsets.only(bottom: 20.0),
                 child: Text(
-                  'Dashboard',
-                  style: AppTheme.displayStyle.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontSize: 36, 
+                  'Talk to Cortico AI',
+                  style: AppTheme.headingStyle.copyWith(
+                    color: colorScheme.onSurface.withOpacity(0.85),
+                    fontSize: 20,
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              FadeInDown(
-                duration: const Duration(milliseconds: 500),
-                delay: const Duration(milliseconds: 200),
-                child: Text(
-                  'Your personal health overview.',
-                  style: AppTheme.subheadingStyle.copyWith(
-                    color: AppTheme.subtleBlueText,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 30),
-              
+              // --- Stylized Box for Mascot/Greeting/Actions ---
               FadeInUp(
                 duration: const Duration(milliseconds: 500),
-                delay: const Duration(milliseconds: 300),
-                child: const PeriodSummaryCard(), 
+                delay: const Duration(milliseconds: 100),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 30.0),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        colorScheme.primary.withOpacity(0.8),
+                        colorScheme.primary.withOpacity(0.6),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(28.0),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colorScheme.primary.withOpacity(0.25),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      // --- Mascot and Greeting Row ---
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Image.asset(
+                            'Photos/cortico.png',
+                            height: 110,
+                            fit: BoxFit.contain,
+                          ),
+                          const SizedBox(width: 15),
+                          Expanded(
+                            child: Text(
+                              'Hi $userName!\nHow can I help you?',
+                              style: textTheme.titleLarge?.copyWith(
+                                color: colorScheme.onPrimary.withOpacity(0.95),
+                                height: 1.35,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 22
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 35),
+                      // --- Action Buttons (New Style) ---
+                      _buildCorticoActionButton(
+                        context,
+                        title: 'Make My Diagnosis',
+                        icon: Icons.monitor_heart_outlined,
+                        onTap: () => _navigateToScreen(context, const DiagnosisScreen()),
+                      ),
+                      const SizedBox(height: 18),
+                      _buildCorticoActionButton(
+                        context,
+                        title: 'Ask a Medical Question',
+                        icon: Icons.quickreply_outlined,
+                        onTap: () => _askMedicalQuestion(context),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 45),
 
+              // --- Health Reminders and Trackers Section Title ---
               FadeInUp(
-                 duration: const Duration(milliseconds: 500),
-                 delay: const Duration(milliseconds: 400),
-                 child: _buildOptionCard(
-                  context,
-                  title: 'Make My Diagnosis',
-                  description: 'AI symptom analysis',
-                  icon: Icons.monitor_heart_outlined,
-                  onTap: () => _navigateToScreen(context, const DiagnosisScreen()),
-                               ),
+                duration: const Duration(milliseconds: 500),
+                delay: const Duration(milliseconds: 400),
+                child: Text(
+                  'Health reminders and trackers',
+                   style: AppTheme.headingStyle.copyWith(
+                     color: colorScheme.onSurface.withOpacity(0.85),
+                     fontSize: 20,
+                   ),
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 25),
+              // --- Remaining Option Cards (Using Glass) ---
               FadeInUp(
                  duration: const Duration(milliseconds: 500),
                  delay: const Duration(milliseconds: 500),
-                 child: _buildOptionCard(
-                  context,
-                  title: 'Period Tracker Details',
-                  description: 'View calendar & settings',
-                  icon: Icons.calendar_month_outlined,
-                  onTap: () {
-                    themeProvider.setToPeriodTrackerTheme(true);
-                    _navigateToScreen(context, const PeriodTrackerScreen());
-                  },
-                 isPeriodTrackerThemed: true,
-                ),
-              ),
-              const SizedBox(height: 20),
-              FadeInUp(
-                 duration: const Duration(milliseconds: 500),
-                 delay: const Duration(milliseconds: 600),
                  child: _buildOptionCard(
                   context,
                   title: 'Medical Records',
                   description: 'Manage health history',
                   icon: Icons.folder_shared_outlined,
                   onTap: () => _navigateToScreen(context, const MedicalRecordsScreen()),
-                  isDisabled: true,
+                ),
+              ),
+              const SizedBox(height: 25),
+              FadeInUp( 
+                 duration: const Duration(milliseconds: 500),
+                 delay: const Duration(milliseconds: 600),
+                 child: _buildOptionCard(
+                  context,
+                  title: 'Medication Reminder',
+                  description: 'Never miss a dose',
+                  icon: Icons.medication_outlined,
+                  onTap: () => _medicationReminder(context),
+                ),
+              ),
+              const SizedBox(height: 25),
+              FadeInUp( 
+                 duration: const Duration(milliseconds: 500),
+                 delay: const Duration(milliseconds: 700),
+                 child: _buildOptionCard(
+                  context,
+                  title: 'Water Drink Reminder',
+                  description: 'Stay hydrated throughout the day',
+                  icon: Icons.local_drink_outlined,
+                  onTap: () => _waterReminder(context),
+                ),
+              ),
+              const SizedBox(height: 25),
+              FadeInUp( 
+                 duration: const Duration(milliseconds: 500),
+                 delay: const Duration(milliseconds: 800),
+                 child: _buildOptionCard(
+                  context,
+                  title: 'Period Tracker',
+                  description: 'View calendar & log cycles',
+                  icon: Icons.calendar_month_outlined,
+                  onTap: () {
+                    themeProvider.setToPeriodTrackerTheme(true);
+                    _navigateToScreen(context, const PeriodTrackerScreen());
+                  },
+                  isPeriodTrackerThemed: true,
                 ),
               ),
             ],
@@ -108,6 +251,34 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  // New Action Button style for Cortico Section
+  Widget _buildCorticoActionButton(BuildContext context, {required String title, required IconData icon, required VoidCallback onTap}) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return ElevatedButton.icon(
+      icon: Icon(icon, size: 22, color: colorScheme.onPrimary),
+      label: Text(title),
+      onPressed: onTap,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: colorScheme.primary.withOpacity(0.95),
+        foregroundColor: colorScheme.onPrimary,
+        minimumSize: const Size(double.infinity, 54),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18.0),
+        ),
+        elevation: 5,
+        textStyle: textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w600,
+          fontSize: 16,
+          letterSpacing: 0.1,
+        )
+      ),
+    );
+  }
+
+  // Standard Option Card for lower list items (using GlassContainer)
   Widget _buildOptionCard(
     BuildContext context, {
     required String title,
@@ -117,33 +288,34 @@ class HomeScreen extends StatelessWidget {
     bool isPeriodTrackerThemed = false,
     bool isDisabled = false,
   }) {
-    final theme = isPeriodTrackerThemed ? AppTheme.periodTrackerTheme : Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final baseTheme = isPeriodTrackerThemed ? AppTheme.periodTrackerTheme : Theme.of(context);
+    final colorScheme = baseTheme.colorScheme;
 
     return Opacity(
       opacity: isDisabled ? 0.5 : 1.0,
       child: GlassContainer(
-        padding: const EdgeInsets.all(20.0),
+        padding: const EdgeInsets.all(0),
+        borderRadius: 24,
         child: ListTile(
-          contentPadding: EdgeInsets.zero,
+          contentPadding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 18.0),
           leading: Container(
-            width: 55,
-            height: 55,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
-              color: colorScheme.primary.withOpacity(0.15),
+              color: colorScheme.primary.withOpacity(0.18),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(icon, color: colorScheme.primary, size: 28),
           ),
           title: Text(
             title,
-            style: AppTheme.headingStyle.copyWith(color: colorScheme.onSurface, fontSize: 17),
+            style: AppTheme.headingStyle.copyWith(color: colorScheme.onSurface, fontSize: 17, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
             description,
-            style: AppTheme.bodyStyle.copyWith(color: colorScheme.onSurface.withOpacity(0.6), fontSize: 14),
+            style: AppTheme.bodyStyle.copyWith(color: colorScheme.onSurface.withOpacity(0.65), fontSize: 14),
           ),
-          trailing: isDisabled ? null : Icon(Icons.arrow_forward_ios_rounded, color: colorScheme.primary.withOpacity(0.7), size: 18),
+          trailing: isDisabled ? null : Icon(Icons.arrow_forward_ios_rounded, color: colorScheme.primary.withOpacity(0.8), size: 18),
           onTap: isDisabled ? null : onTap,
           enabled: !isDisabled,
         ),
@@ -165,140 +337,6 @@ class HomeScreen extends StatelessWidget {
           return SlideTransition(position: offsetAnimation, child: child);
         },
         transitionDuration: const Duration(milliseconds: 400),
-      ),
-    );
-  }
-}
-
-class PeriodSummaryCard extends StatelessWidget {
-  const PeriodSummaryCard({super.key});
-
-  Future<void> _selectLastPeriodDate(BuildContext context, PeriodTrackerProvider provider) async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: provider.periodData.lastPeriodDate ?? DateTime.now(),
-      firstDate: DateTime(DateTime.now().year - 1),
-      lastDate: DateTime.now(),
-      helpText: 'Select Last Period Start Date',
-      builder: (context, child) {
-        return Theme(
-          data: AppTheme.lightTheme.copyWith(
-            colorScheme: AppTheme.lightTheme.colorScheme.copyWith(
-              primary: AppTheme.primaryPink,
-              surface: AppTheme.white,
-              onSurface: AppTheme.darkGreyText,
-            ),
-            dialogBackgroundColor: AppTheme.white,
-          ),
-          child: child!,
-        );
-      },
-    );
-    if (picked != null && picked != provider.periodData.lastPeriodDate) {
-      provider.updateLastPeriodDate(picked);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Last period date updated.'), duration: Duration(seconds: 2)),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final periodProvider = context.watch<PeriodTrackerProvider>();
-    final periodData = periodProvider.periodData;
-    final theme = Theme.of(context);
-
-    String countdownText = 'Log period to see prediction';
-    String statusText = 'Update your cycle details';
-    Color statusColor = theme.colorScheme.secondary;
-    bool isFertile = false;
-    int daysUntil = 0;
-
-    if (periodData.lastPeriodDate != null) {
-      final nextDate = periodData.estimatedNextPeriodDate;
-      if (nextDate != null) {
-        final now = DateTime.now();
-        final today = DateTime(now.year, now.month, now.day);
-        final nextPeriodDay = DateTime(nextDate.year, nextDate.month, nextDate.day);
-        daysUntil = nextPeriodDay.difference(today).inDays;
-
-        if (daysUntil > 0) {
-          countdownText = 'Next Period in $daysUntil day${daysUntil == 1 ? '' : 's'}';
-        } else if (daysUntil == 0) {
-          countdownText = 'Period Due Today';
-        } else {
-           final daysSinceStart = today.difference(DateTime(periodData.lastPeriodDate!.year, periodData.lastPeriodDate!.month, periodData.lastPeriodDate!.day)).inDays;
-           if (daysSinceStart >= 0 && daysSinceStart < periodData.periodLength) {
-              countdownText = 'Period Day ${daysSinceStart + 1}';
-           } else {
-             countdownText = 'Period was ${-daysUntil} day${-daysUntil == 1 ? '' : 's'} ago';
-           }
-        }
-
-        isFertile = periodData.isDateInFertileWindow(now);
-        if (isFertile) {
-          statusText = 'Fertile Window - Use Protection';
-          statusColor = Colors.orange.shade700;
-        } else {
-          statusText = 'Low Chance of Pregnancy';
-          statusColor = Colors.green.shade600;
-        }
-      } else {
-         countdownText = 'Set cycle length';
-      }
-    }
-
-    return GlassContainer(
-      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                countdownText,
-                style: AppTheme.headingStyle.copyWith(color: theme.colorScheme.primary, fontSize: 20),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Icon(
-                isFertile ? Icons.notification_important_outlined : Icons.shield_outlined,
-                color: statusColor,
-                size: 18,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                statusText,
-                style: AppTheme.bodyStyle.copyWith(color: statusColor, fontWeight: FontWeight.w600),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-             width: double.infinity,
-             child: TextButton.icon(
-                icon: const Icon(Icons.add_circle_outline, size: 20),
-                label: Text('Log Last Period Start', style: AppTheme.subheadingStyle.copyWith(fontSize: 15)),
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.primary,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
-                ),
-                onPressed: () => _selectLastPeriodDate(context, periodProvider),
-             ),
-           ),
-           const SizedBox(height: 8),
-           Center(
-             child: Text(
-               'Last logged: ${periodProvider.formatDate(periodData.lastPeriodDate)}',
-               style: AppTheme.captionStyle.copyWith(color: theme.colorScheme.onSurface.withOpacity(0.6)),
-             ),
-           ),
-        ],
       ),
     );
   }

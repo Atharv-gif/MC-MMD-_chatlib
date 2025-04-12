@@ -36,10 +36,10 @@ class AppTheme {
   );
 
   static const TextStyle headingStyle = TextStyle(
-    fontSize: 22,
-    fontWeight: FontWeight.bold,
+    fontSize: 24,
+    fontWeight: FontWeight.w600,
     color: darkBlueText,
-    letterSpacing: 0.3,
+    letterSpacing: 0.25,
   );
 
   static const TextStyle subheadingStyle = TextStyle(
@@ -67,7 +67,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: colorScheme.background,
+      scaffoldBackgroundColor: colorScheme.surface,
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent, // Fully transparent for gradient background
         elevation: 0,
@@ -136,12 +136,10 @@ class AppTheme {
   static ThemeData lightTheme = _baseTheme(
     const ColorScheme.light(
       primary: primaryBlue,
-      secondary: lightBlue,
-      background: lightGrey, // Use light grey for background
+      secondary: lightBlue, // Use light grey for background
       surface: white,       // Use white for surfaces like cards before glass
       onPrimary: white,
       onSecondary: black,
-      onBackground: darkBlueText,
       onSurface: darkGreyText,
       error: Colors.redAccent,
       onError: white,
@@ -154,12 +152,10 @@ class AppTheme {
   static ThemeData periodTrackerTheme = _baseTheme(
     const ColorScheme.light(
       primary: primaryPink,
-      secondary: lightPink,
-      background: lightGrey,   // Consistent light grey background
+      secondary: lightPink,   // Consistent light grey background
       surface: white,          // White surface
       onPrimary: white,
       onSecondary: black,
-      onBackground: darkPinkText,
       onSurface: darkGreyText,
       error: Colors.redAccent,
       onError: white,
@@ -213,22 +209,23 @@ class AppTheme {
     final theme = Theme.of(context);
     final isPink = theme.colorScheme.primary == primaryPink;
 
+    // Define slightly richer base colors for gradients
+    final Color baseColor1 = isPink ? white : white;
+    final Color baseColor2 = isPink ? veryLightPink.withOpacity(0.9) : veryLightBlue.withOpacity(0.9);
+    final Color accentColor = isPink ? lightPink.withOpacity(0.6) : lightBlue.withOpacity(0.6);
+    final Color deepAccent = isPink ? primaryPink.withOpacity(0.2) : primaryBlue.withOpacity(0.15);
+
     return BoxDecoration(
       gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: isPink
-            ? [
-                white,
-                veryLightPink.withOpacity(0.8),
-                lightPink.withOpacity(0.4),
-              ]
-            : [
-                white,
-                veryLightBlue.withOpacity(0.8),
-                lightBlue.withOpacity(0.4),
-              ],
-        stops: const [0.0, 0.5, 1.0],
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          baseColor1,
+          baseColor2,
+          accentColor,
+          deepAccent,
+        ],
+        stops: const [0.0, 0.35, 0.75, 1.0],
       ),
     );
   }
