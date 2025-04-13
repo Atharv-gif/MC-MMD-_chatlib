@@ -36,6 +36,7 @@ dependencies:
   animate_do: ^3.3.4
   flutter_svg: ^2.0.10+1
   glassmorphism: ^3.0.0 # Or another glass effect package if preferred
+  table_calendar: ^3.1.1 # Added for period tracker calendar view
 
   # State Management
   provider: ^6.1.2

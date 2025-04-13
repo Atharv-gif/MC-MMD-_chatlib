@@ -12,11 +12,7 @@ void main() async {
 
   await NotificationService().init();
 
-  if (Platform.isIOS) {
-    await NotificationService().requestIOSPermissions();
-  } else if (Platform.isAndroid) {
-    await NotificationService().requestAndroidPermissions();
-  }
+  await NotificationService().requestPermissions();
 
   runApp(
     MultiProvider(

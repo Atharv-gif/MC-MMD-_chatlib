@@ -269,12 +269,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.calendar_month_outlined,
                   onTap: () async { // Make onTap async
                     // Set theme BEFORE navigating
-                    themeProvider.setToPeriodTrackerTheme(true);
+                    Provider.of<ThemeProvider>(context, listen: false).setToPeriodTrackerTheme(true);
                     // Await navigation result
                     await _navigateToScreen(context, const PeriodTrackerScreen());
                     // Reset theme AFTER navigating back
                     if (mounted) { // Check if widget is still mounted before resetting
-                      themeProvider.setToPeriodTrackerTheme(false);
+                      Provider.of<ThemeProvider>(context, listen: false).setToPeriodTrackerTheme(false);
                     }
                   },
                   isPeriodTrackerThemed: true,
@@ -359,6 +359,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // --- Helper for Navigation (Keep existing or modify if needed) ---
   Future<void> _navigateToScreen(BuildContext context, Widget screen) async {
     await Navigator.push(
       context,

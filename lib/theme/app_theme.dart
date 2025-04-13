@@ -205,8 +205,9 @@ class AppTheme {
   }
 
   // Method to get background decoration
-  static BoxDecoration getBackgroundDecoration(BuildContext context) {
-    final theme = Theme.of(context);
+  static BoxDecoration getBackgroundDecoration(BuildContext context, {ThemeData? themeOverride}) {
+    // Use the override theme if provided, otherwise use the context's theme
+    final theme = themeOverride ?? Theme.of(context);
     final isPink = theme.colorScheme.primary == primaryPink;
 
     // Define slightly richer base colors for gradients

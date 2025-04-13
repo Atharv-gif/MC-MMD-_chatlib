@@ -73,7 +73,7 @@ class _AskQuestionScreenState extends State<AskQuestionScreen> {
   }
 
   Future<void> _startNewChat() async {
-     // Confirmation dialog
+    // Confirmation dialog
     final bool? confirmClear = await showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -95,20 +95,24 @@ class _AskQuestionScreenState extends State<AskQuestionScreen> {
     );
 
     if (confirmClear == true) {
+       // Save the CURRENT chat before clearing (if not empty)
+       // TODO: Implement saving the current chat with a unique ID/name
+       // if (_messages.isNotEmpty) { ... save logic ... }
+
+       // Clear the state for the new chat
        setState(() {
-        _messages.clear();
-        _isAiTyping = false; // Ensure typing indicator is off
-      });
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_prefsKey);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('New chat started.')),
-      );
-       // Optionally add an initial greeting from AI after clearing
-      // setState(() {
-      //   _messages.add(ChatMessage(text: "Hi! How can I help you today?", role: ChatMessageRole.ai));
-      // });
-      // _saveChatHistory();
+         _messages.clear();
+         _isAiTyping = false;
+       });
+       
+       // DON'T remove from prefs here - we want to keep old chats
+       // final prefs = await SharedPreferences.getInstance();
+       // await prefs.remove(_prefsKey);
+
+       ScaffoldMessenger.of(context).showSnackBar(
+         const SnackBar(content: Text('New chat started.')),
+       );
+       // TODO: Set _currentChatId = null (when multi-chat is implemented)
     }
   }
 
@@ -187,11 +191,23 @@ class _AskQuestionScreenState extends State<AskQuestionScreen> {
            statusBarBrightness: theme.brightness,
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.add_comment_outlined), // Changed icon
-            tooltip: 'New Chat', // Changed tooltip
-            onPressed: _messages.isEmpty && !_isAiTyping ? null : _startNewChat, // Use new function name, disable if empty
-          ),
+           // Placeholder for Chat History
+           IconButton(
+             icon: const Icon(Icons.history_rounded),
+             tooltip: 'Chat History',
+             onPressed: () {
+                // TODO: Implement navigation to Chat History screen
+                 ScaffoldMessenger.of(context).showSnackBar(
+                   const SnackBar(content: Text('Chat History - Coming Soon!')),
+                 );
+             },
+           ),
+           // New Chat Button (existing)
+           IconButton(
+             icon: const Icon(Icons.add_comment_outlined),
+             tooltip: 'New Chat',
+             onPressed: _messages.isEmpty && !_isAiTyping ? null : _startNewChat,
+           ),
         ],
       ),
       body: Container(
@@ -284,6 +300,7 @@ class _AskQuestionScreenState extends State<AskQuestionScreen> {
                     child: Wrap(
                        spacing: 8.0,
                        runSpacing: 4.0,
+                       alignment: WrapAlignment.center, // Center align the chips
                        children: _suggestionChips.map((suggestion) => ActionChip(
                          label: Text(suggestion, style: theme.textTheme.bodySmall),
                          onPressed: () => _sendMessage(messageText: suggestion),

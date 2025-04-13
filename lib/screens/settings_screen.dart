@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart'; // Added
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart'; // For date formatting
-import '../theme/app_theme.dart'; // Import AppTheme
+
+import '../theme/app_theme.dart'; 
+import '../services/notification_service.dart'; // Added
+import '../services/period_tracker_provider.dart'; // Added
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -18,6 +22,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   DateTime? _selectedDate;
   String? _selectedSex;
   bool _isLoading = true;
+
+  // --- Notification State ---
+  bool _notifyPeriodEnabled = true;
+  bool _notifyOvulationEnabled = true;
+  bool _notifyLateEnabled = true;
+  final NotificationService _notificationService = NotificationService(); // Instance for permissions
+  // --- End Notification State ---
 
   final List<String> _sexOptions = ['Male', 'Female', 'Other', 'Prefer not to say'];
 
@@ -38,12 +49,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (birthDateString != null) {
       _selectedDate = DateTime.tryParse(birthDateString);
     }
+    
+    // Load notification preferences
+    _notifyPeriodEnabled = prefs.getBool(PeriodTrackerProvider.notifyPeriodKey) ?? true;
+    _notifyOvulationEnabled = prefs.getBool(PeriodTrackerProvider.notifyOvulationKey) ?? true;
+    _notifyLateEnabled = prefs.getBool(PeriodTrackerProvider.notifyLateKey) ?? true;
+
     setState(() => _isLoading = false);
   }
 
   Future<void> _saveUserData() async {
     if (_formKey.currentState!.validate()) {
-      setState(() => _isLoading = true); // Show loading indicator
+      setState(() => _isLoading = true); 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('userName', _nameController.text);
       await prefs.setString('userHeight', _heightController.text);
@@ -54,19 +71,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (_selectedDate != null) {
         await prefs.setString('userBirthday', _selectedDate!.toIso8601String());
       }
-      setState(() => _isLoading = false); // Hide loading indicator
+      // Note: Notification prefs are saved via the Provider when toggled
       
-      // Show confirmation SnackBar
+      setState(() => _isLoading = false);
+      
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Settings saved successfully!'),
+            content: Text('Personal settings saved successfully!'), // Updated message
             duration: Duration(seconds: 2),
             behavior: SnackBarBehavior.floating,
           ),
         );
-        // Optionally navigate back or give other feedback
-        // Navigator.pop(context); 
       }
     }
   }
@@ -116,6 +132,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    // Access the provider (listen: false because we only call methods)
+    final periodProvider = context.read<PeriodTrackerProvider>();
 
     return Scaffold(
       extendBodyBehindAppBar: true, // Extend body behind AppBar
@@ -184,8 +202,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _selectedSex = value;
                       });
                     },
-                     // Making Sex optional for now
-                    // validator: (value) => value == null ? 'Please select your sex' : null,
                   ),
                   const SizedBox(height: 20),
                   _buildTextField(
@@ -197,7 +213,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                        if (value != null && value.isNotEmpty && double.tryParse(value) == null) {
                          return 'Please enter a valid number';
                        }
-                       return null; // Optional field
+                       return null; 
                      },
                   ),
                   const SizedBox(height: 20),
@@ -210,9 +226,72 @@ class _SettingsScreenState extends State<SettingsScreen> {
                        if (value != null && value.isNotEmpty && double.tryParse(value) == null) {
                          return 'Please enter a valid number';
                        }
-                       return null; // Optional field
+                       return null; 
                      },
                   ),
+                  const SizedBox(height: 30),
+                   const Divider(),
+                   const SizedBox(height: 20),
+
+                  // --- Notifications Section ---
+                  Text(
+                    'Period Notifications',
+                    style: AppTheme.headingStyle.copyWith(
+                      color: colorScheme.onSurface.withOpacity(0.85),
+                      fontSize: 20,
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  _buildNotificationToggle(
+                    title: 'Period Reminder',
+                    subtitle: 'Notify 2 days before expected period',
+                    value: _notifyPeriodEnabled,
+                    onChanged: (value) async {
+                       if (value) {
+                          bool granted = await _notificationService.requestPermissions();
+                          if (!granted && mounted) {
+                            _showPermissionDeniedDialog();
+                            return; // Don't update state if permission denied
+                          }
+                       }
+                       setState(() => _notifyPeriodEnabled = value);
+                       await periodProvider.setNotifyPeriod(value);
+                    },
+                  ),
+                   _buildNotificationToggle(
+                    title: 'Ovulation Reminder',
+                    subtitle: 'Notify on estimated ovulation day',
+                    value: _notifyOvulationEnabled,
+                    onChanged: (value) async {
+                       if (value) {
+                          bool granted = await _notificationService.requestPermissions();
+                           if (!granted && mounted) {
+                             _showPermissionDeniedDialog();
+                            return;
+                          }
+                       }
+                       setState(() => _notifyOvulationEnabled = value);
+                       await periodProvider.setNotifyOvulation(value);
+                    },
+                  ),
+                   _buildNotificationToggle(
+                    title: 'Late Period Reminder',
+                    subtitle: 'Notify if period is 1 day late',
+                    value: _notifyLateEnabled,
+                    onChanged: (value) async {
+                       if (value) {
+                          bool granted = await _notificationService.requestPermissions();
+                           if (!granted && mounted) {
+                            _showPermissionDeniedDialog();
+                            return;
+                          }
+                       }
+                       setState(() => _notifyLateEnabled = value);
+                       await periodProvider.setNotifyLate(value);
+                    },
+                  ),
+                  // --- End Notifications Section ---
+
                    const SizedBox(height: 40),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
@@ -224,7 +303,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onPressed: _isLoading ? null : _saveUserData,
                     child: _isLoading
                          ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3))
-                         : const Text('Save Settings', style: TextStyle(fontSize: 16)),
+                         : const Text('Save Personal Info', style: TextStyle(fontSize: 16)),
                   ),
                 ],
               ),
@@ -312,4 +391,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
       dropdownColor: colorScheme.surfaceVariant, // Set dropdown background
     );
   }
-} 
+
+  // --- Helper for Notification Toggles ---
+  Widget _buildNotificationToggle({
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    final theme = Theme.of(context);
+    return SwitchListTile(
+      title: Text(title, style: AppTheme.subheadingStyle.copyWith(fontSize: 16)),
+      subtitle: Text(subtitle, style: AppTheme.captionStyle),
+      value: value,
+      onChanged: onChanged,
+      activeColor: theme.colorScheme.primary,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4), // Adjust padding
+       // Apply theme colors
+      activeTrackColor: theme.colorScheme.primary.withOpacity(0.5),
+      inactiveThumbColor: AppTheme.mediumGrey,
+      inactiveTrackColor: AppTheme.mediumGrey.withOpacity(0.5),
+    );
+  }
+
+  // --- Helper to show permission dialog ---
+  void _showPermissionDeniedDialog() {
+     showDialog(
+       context: context,
+       builder: (context) => AlertDialog(
+         title: const Text('Permission Denied'),
+         content: const Text(
+           'To enable notifications, please grant permission in your device settings.'
+         ),
+         actions: [
+           TextButton(
+             child: const Text('OK'),
+             onPressed: () => Navigator.of(context).pop(),
+           ),
+           // Optionally add a button to open app settings
+           /*
+           TextButton(
+             child: const Text('Open Settings'),
+             onPressed: () {
+               // Use a package like `permission_handler` to open settings
+               // openAppSettings(); 
+               Navigator.of(context).pop();
+             },
+           ),
+           */
+         ],
+       ),
+     );
+   }
+}

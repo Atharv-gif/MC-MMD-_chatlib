@@ -102,16 +102,17 @@ class _WaterReminderScreenState extends State<WaterReminderScreen> {
   // --- Add functions for scheduling and toggling reminders --- 
   Future<void> _scheduleReminders() async {
     // Ensure permissions are granted again (optional, but good practice)
-    bool? permissionsGranted = false;
-    if (Platform.isIOS) {
-       permissionsGranted = await NotificationService().requestIOSPermissions();
-    } else if (Platform.isAndroid) {
-       // Android 13+ needs explicit permission
-       permissionsGranted = await NotificationService().requestAndroidPermissions();
-    }
-    // On older Android versions, permission is often granted by default
-    // For web/desktop, this might behave differently
-    if(permissionsGranted == null || permissionsGranted == false && Platform.isAndroid || Platform.isIOS) {
+    bool permissionsGranted = await NotificationService().requestPermissions(); // Use unified method
+    // if (Platform.isIOS) {
+    //    permissionsGranted = await NotificationService().requestIOSPermissions();
+    // } else if (Platform.isAndroid) {
+    //    // Android 13+ needs explicit permission
+    //    permissionsGranted = await NotificationService().requestAndroidPermissions();
+    // }
+    
+    // On older Android versions or if permission already granted, this should return true or not be needed
+    // For web/desktop, this might behave differently (requestPermissions handles kIsWeb)
+    if(!permissionsGranted) {
         // Optionally show a message if permissions are denied
         if(mounted){
            ScaffoldMessenger.of(context).showSnackBar(
