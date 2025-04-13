@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show rootBundle; // Import for assets
+import 'package:flutter/services.dart' show rootBundle, SystemUiOverlayStyle; // Import SystemUiOverlayStyle
+import 'dart:ui'; // Import dart:ui for ImageFilter
 // import 'dart:io'; // Remove File import
 // import 'dart:typed_data'; // Remove ByteData import
 // import 'package:path/path.dart' as p; // Remove path import
@@ -171,136 +172,117 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
   
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context); // Get theme for consistent styling
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    // Determine if the continue button should be shown
+    bool showContinueButton = _selectedComplaints.isNotEmpty;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('What brings you in today?'), // Patient-friendly title
-        actions: [
-          if (_selectedComplaints.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(right: 8.0),
-              child: IconButton(
-                icon: const Icon(Icons.arrow_forward_ios_rounded),
-                tooltip: 'Continue',
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ComplaintDetailsScreen(
-                        // Pass copies if details are isolated per session
-                        complaints: List.from(_selectedComplaints.map((c) => ChiefComplaint.fromJson(c.toJson()))), 
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-        ],
+         title: const Text('What brings you in today?'), 
+         backgroundColor: Colors.transparent,
+         elevation: 0,
+         flexibleSpace: ClipRect(
+           child: BackdropFilter(
+             filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+             child: Container(
+               color: colorScheme.surface.withOpacity(0.3), // Match dashboard AppBar
+             ),
+           ),
+         ),
+         systemOverlayStyle: SystemUiOverlayStyle(
+             statusBarIconBrightness: Theme.of(context).brightness == Brightness.dark ? Brightness.light : Brightness.dark,
+             statusBarBrightness: Theme.of(context).brightness,
+         ),
       ),
       body: Container(
         decoration: AppTheme.getBackgroundDecoration(context),
+        width: double.infinity,
+        height: double.infinity,
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 10), // Space below app bar
-                _buildSearchBar(theme), // Pass theme
-                const SizedBox(height: 8), // Add some space
-                 Padding( // Add instruction text
-                   padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                   child: Text(
-                     'Please add your main symptoms first. We\'ll ask for more details later.',
-                     style: AppTheme.captionStyle.copyWith(color: theme.hintColor),
+           // Wrap Padding with SingleChildScrollView
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: EdgeInsets.only(left: 20.0, right: 20.0, top: 10.0, bottom: showContinueButton ? 80 : 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min, // Important for Column inside SingleChildScrollView
+                children: [
+                  _buildSearchBar(theme),
+                  const SizedBox(height: 8), // Add some space
+                   Padding( // Add instruction text
+                     padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                     child: Text(
+                       'Please add your main symptoms first. We\'ll ask for more details later.',
+                       style: AppTheme.captionStyle.copyWith(color: theme.hintColor),
+                     ),
                    ),
-                 ),
-                const SizedBox(height: 20),
-                if (_selectedComplaints.isNotEmpty)
-                  _buildSelectedComplaintsSection(theme), // Pass theme
-                // Updated UI logic: Show results only when searching
-                if (_searchQuery.isNotEmpty) ...[
-                   Text(
-                     'Search Results',
-                     style: AppTheme.subheadingStyle.copyWith(color: theme.colorScheme.primary),
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: _isLoading
+                  const SizedBox(height: 20),
+                  if (_selectedComplaints.isNotEmpty)
+                    _buildSelectedComplaintsSection(theme), // Pass theme
+                  // Updated UI logic: Show results only when searching
+                  if (_searchQuery.isNotEmpty) ...[
+                     Text(
+                       'Search Results',
+                       style: AppTheme.subheadingStyle.copyWith(color: theme.colorScheme.primary),
+                    ),
+                    const SizedBox(height: 12),
+                    _isLoading
                         ? const Center(child: CircularProgressIndicator())
                         : _filteredComplaints.isEmpty
-                            ? _buildAddCustomSymptomOption(theme) // Show 'Add Custom' option
+                            ? _buildAddCustomSymptomOption(theme)
                             : _buildComplaintsList(theme), // Pass theme
-                  ),
-                ] else if (!_isLoading && _searchQuery.isEmpty && _allComplaints.isEmpty) ...[
-                  // Show error/empty state if loading finished but no complaints were loaded
-                  Expanded(child: _buildEmptyState('No symptoms found in the database.')),
-                ] else if (_isLoading) ...[
-                  // Show loading indicator while DB is loading initially
-                  const Expanded(child: Center(child: CircularProgressIndicator())),
-                ] else ... [
-                   // +++ ADD Common Symptoms Logic: Show common symptoms when search is empty +++
-                   Expanded(
-                     child: Column(
+                  ] else if (!_isLoading && _searchQuery.isEmpty && _allComplaints.isEmpty) ...[
+                    // Show error/empty state if loading finished but no complaints were loaded
+                    _buildEmptyState('No symptoms found in the database.'),
+                  ] else if (_isLoading) ...[
+                    // Show loading indicator while DB is loading initially
+                    const Center(child: CircularProgressIndicator()),
+                  ] else ... [
+                     // +++ ADD Common Symptoms Logic: Show common symptoms when search is empty +++
+                     Column(
                        crossAxisAlignment: CrossAxisAlignment.start,
                        children: [
                          Text(
                            'Common Symptoms',
-                           style: AppTheme.subheadingStyle.copyWith(color: theme.colorScheme.primary),
+                           style: AppTheme.subheadingStyle.copyWith(color: colorScheme.onSurface.withOpacity(0.9)),
                          ),
                          const SizedBox(height: 12),
-                         _buildCommonComplaintsSection(theme),
-                         const SizedBox(height: 10),
-                          // Optional: Add a divider or more instructions
-                         const Divider(), 
-                         Padding(
-                           padding: const EdgeInsets.symmetric(vertical: 16.0),
-                           child: _buildEmptyState('Or type in the search bar above to find more symptoms.'),
-                         ),
+                         _isLoading
+                            ? const Center(child: CircularProgressIndicator()) // Should ideally not be loading here, but safety check
+                            : _buildCommonComplaintsSection(theme),
                        ],
                      ),
-                   ),
-                   // +++ END Common Symptoms Logic +++
-                ]
-
-                // REMOVE Common Complaints Section
-                /*
-                if (_searchQuery.isEmpty) ...[
-                  Text(
-                    'Common Symptoms',
-                     style: AppTheme.subheadingStyle.copyWith(color: Theme.of(context).colorScheme.primary),
-                  ),
-                  const SizedBox(height: 12),
-                  _buildCommonComplaintsGrid(),
-                  const SizedBox(height: 20),
-                  const Divider(),
-                  const SizedBox(height: 10),
+                     // +++ END Common Symptoms Logic +++
+                  ]
                 ],
-                */
-                 // Show search results only if search is active
-                 /* This logic is moved up and modified
-                if (_searchQuery.isNotEmpty) ...[
-                   Text(
-                     'Search Results',
-                     style: AppTheme.subheadingStyle.copyWith(color: Theme.of(context).colorScheme.primary),
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: _isLoading
-                        ? const Center(child: CircularProgressIndicator())
-                        : _filteredComplaints.isEmpty
-                            ? _buildEmptyState('No symptoms match \"$_searchQuery\"')
-                            : _buildComplaintsList(),
-                  ),
-                 ]
-                 */
-              ],
+              ),
             ),
           ),
         ),
       ),
+       // Floating Action Button for Continue
+      floatingActionButton: showContinueButton
+          ? FloatingActionButton.extended(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ComplaintDetailsScreen(
+                      complaints: List.from(_selectedComplaints.map((c) => ChiefComplaint.fromJson(c.toJson()))), 
+                    ),
+                  ),
+                );
+              },
+              label: const Text('Continue'),
+              icon: const Icon(Icons.arrow_forward_ios_rounded),
+              backgroundColor: colorScheme.primary,
+              foregroundColor: colorScheme.onPrimary,
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat, // Position bottom right
     );
   }
   
@@ -352,26 +334,33 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
     );
   }
 
-  Widget _buildComplaintsList(ThemeData theme) { // Accept theme
-    // Add check in case list is somehow empty despite search query
-    if (_filteredComplaints.isEmpty && _searchQuery.isNotEmpty) {
-      // This is now handled by _buildAddCustomSymptomOption, but keep check for safety
-       return _buildEmptyState('No symptoms match "$_searchQuery"');
-    }
-    return ListView.separated(
-      itemCount: _filteredComplaints.length,
-      separatorBuilder: (context, index) => const Divider(height: 1),
-      itemBuilder: (context, index) {
+  Widget _buildComplaintsList(ThemeData theme) {
+    final colorScheme = theme.colorScheme;
+    return ListView.builder(
+       shrinkWrap: true, // ADD shrinkWrap
+       physics: const NeverScrollableScrollPhysics(), // ADD physics
+       padding: EdgeInsets.zero, 
+       itemCount: _filteredComplaints.length,
+       itemBuilder: (context, index) {
         final complaint = _filteredComplaints[index];
         final isSelected = _selectedComplaints.any((c) => c.name == complaint.name);
-        return ListTile(
-          title: Text(complaint.name, style: theme.textTheme.titleMedium), // Use theme style
-          // subtitle: Text(complaint.description, style: AppTheme.listTileSubtitleStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
-          trailing: Icon(
-            isSelected ? Icons.check_box : Icons.check_box_outline_blank,
-            color: isSelected ? theme.colorScheme.primary : theme.iconTheme.color, // Use theme color
+
+        return GlassContainer(
+          margin: const EdgeInsets.only(bottom: 12.0),
+          padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 8.0),
+          borderRadius: 16,
+          child: ListTile(
+            title: Text(complaint.name, style: theme.textTheme.titleMedium?.copyWith(color: colorScheme.onSurface)),
+            trailing: Icon(
+              isSelected ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded,
+              color: isSelected ? colorScheme.primary : colorScheme.onSurface.withOpacity(0.6),
+              size: 26,
+            ),
+            onTap: () => _toggleComplaintSelection(complaint),
+            selected: isSelected,
+            selectedTileColor: colorScheme.primary.withOpacity(0.1),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          onTap: () => _toggleComplaintSelection(complaint),
         );
       },
     );
@@ -406,7 +395,8 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
              labelStyle: TextStyle(
                color: isSelected ? theme.colorScheme.onPrimary : theme.textTheme.bodyMedium?.color,
              ),
-             side: isSelected ? null : BorderSide(color: theme.dividerColor),
+             // Remove border when not selected for a softer look
+             side: BorderSide.none, 
           );
         }).toList(),
       ),
@@ -416,17 +406,17 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
 
   // +++ ADD Widget to show "Add Custom Symptom" option +++
   Widget _buildAddCustomSymptomOption(ThemeData theme) {
-    // Create a temporary complaint object for the custom symptom
+    final colorScheme = theme.colorScheme;
     final customComplaint = ChiefComplaint(
-      id: _searchQuery, // Use query as ID for simplicity, ensure uniqueness if needed
+      id: _searchQuery, 
       name: _searchQuery,
       description: 'Custom symptom added by user',
     );
     final isSelected = _selectedComplaints.any((c) => c.name == customComplaint.name);
 
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center, // Center content vertically
-      crossAxisAlignment: CrossAxisAlignment.center, // Center content horizontally
+      mainAxisAlignment: MainAxisAlignment.center, 
+      crossAxisAlignment: CrossAxisAlignment.center, 
       children: [
         Text(
           'No matches found for "$_searchQuery".',
@@ -437,11 +427,18 @@ class _DiagnosisScreenState extends State<DiagnosisScreen> {
         ElevatedButton.icon(
           icon: Icon(isSelected ? Icons.check : Icons.add_circle_outline),
           label: Text(isSelected ? '"$_searchQuery" Added' : 'Add "$_searchQuery" as a symptom'),
-          onPressed: isSelected ? null : () => _toggleComplaintSelection(customComplaint), // Disable if already added
+          onPressed: isSelected ? null : () {
+             _toggleComplaintSelection(customComplaint);
+             _searchController.clear(); // Clear search after adding
+             _filterComplaints(''); // Reset search results view
+          },
           style: ElevatedButton.styleFrom(
-            backgroundColor: theme.colorScheme.primary,
+            backgroundColor: theme.colorScheme.primary, 
             foregroundColor: theme.colorScheme.onPrimary,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            shape: RoundedRectangleBorder( // Add rounded corners
+              borderRadius: BorderRadius.circular(16.0),
+            )
           ),
         ),
          const SizedBox(height: 10),

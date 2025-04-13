@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'dart:ui'; // Import for ImageFilter
+import 'package:flutter/services.dart'; // Import for SystemUiOverlayStyle
 import '../../theme/app_theme.dart';
 import '../../widgets/glass_container.dart';
 import '../../models/chief_complaint.dart';
@@ -105,26 +107,30 @@ class _ComplaintDetailsScreenState extends State<ComplaintDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme; // Use colorScheme
     
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: Text('Symptom Details (${_currentIndex + 1}/${widget.complaints.length})'),
+        backgroundColor: Colors.transparent, // Themed AppBar
+        elevation: 0,
+        flexibleSpace: ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+            child: Container(color: colorScheme.surface.withOpacity(0.3)),
+          ),
+        ),
+        systemOverlayStyle: SystemUiOverlayStyle(
+           statusBarIconBrightness: theme.brightness == Brightness.dark ? Brightness.light : Brightness.dark,
+           statusBarBrightness: theme.brightness,
+        ),
         leading: IconButton(
           icon: const Icon(Icons.close),
-          onPressed: () => Navigator.of(context).pop(), // Simple close button
+          onPressed: () => Navigator.of(context).pop(),
         ),
-        actions: [
-           if (_currentIndex == widget.complaints.length - 1)
-             Padding(
-               padding: const EdgeInsets.only(right: 8.0),
-               child: IconButton(
-                 icon: const Icon(Icons.check_circle_outline),
-                 tooltip: 'Continue to Questions',
-                 iconSize: 28,
-                 onPressed: _submitDetails,
-               ),
-             ),
+        actions: [ // Continue Button moved to bottom nav controls
+          // ... removed actions ... 
         ],
       ),
       body: Container(
@@ -134,17 +140,17 @@ class _ComplaintDetailsScreenState extends State<ComplaintDetailsScreen> {
              children: [
                Expanded(
                  child: PageView.builder(
-                    controller: _pageController,
-                    itemCount: widget.complaints.length,
-                    onPageChanged: (index) {
-                       setState(() {
-                        _currentIndex = index;
-                      });
-                    },
-                    itemBuilder: (context, index) {
-                      return _buildComplaintPage(widget.complaints[index], theme);
-                    },
-                  ),
+                   controller: _pageController,
+                   itemCount: widget.complaints.length,
+                   onPageChanged: (index) {
+                      setState(() {
+                       _currentIndex = index;
+                     });
+                   },
+                   itemBuilder: (context, index) {
+                     return _buildComplaintPage(widget.complaints[index], theme);
+                   },
+                 ),
                ),
                _buildNavigationControls(theme),
              ],
@@ -155,10 +161,10 @@ class _ComplaintDetailsScreenState extends State<ComplaintDetailsScreen> {
   }
 
   Widget _buildComplaintPage(ChiefComplaint complaint, ThemeData theme) {
-     // Retrieve controllers for the current complaint
-     final durationController = _durationControllers[complaint.id]!;
-     final frequencyController = _frequencyControllers[complaint.id]!;
-     final additionalDetailsController = _additionalDetailsControllers[complaint.id]!;
+    // Retrieve controllers for the current complaint
+    final durationController = _durationControllers[complaint.id]!;
+    final frequencyController = _frequencyControllers[complaint.id]!;
+    final additionalDetailsController = _additionalDetailsControllers[complaint.id]!;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
@@ -182,7 +188,7 @@ class _ComplaintDetailsScreenState extends State<ComplaintDetailsScreen> {
           _buildFrequencySection(complaint, frequencyController, theme),
           const SizedBox(height: 20),
           _buildAdditionalDetailsSection(complaint, additionalDetailsController, theme),
-          const SizedBox(height: 40),
+          const SizedBox(height: 40), // Padding at bottom of scroll view
         ],
       ),
     );
@@ -190,43 +196,48 @@ class _ComplaintDetailsScreenState extends State<ComplaintDetailsScreen> {
   
   Widget _buildDurationSection(ChiefComplaint complaint, TextEditingController controller, ThemeData theme) {
     final complaintId = complaint.id;
-    return GlassContainer(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'How long have you experienced this?',
-            style: AppTheme.subheadingStyle,
-          ),
-          const SizedBox(height: 16),
-          Wrap(
+    final colorScheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'How long have you experienced this?',
+          style: AppTheme.subheadingStyle,
+        ),
+        const SizedBox(height: 16),
+        // Use GlassContainer for the option chips area
+        GlassContainer(
+          child: Wrap(
             spacing: 8.0,
             runSpacing: 8.0,
             children: _durationOptions.map((option) {
               final isSelected = _selectedDurationOptions[complaintId] == option;
               return ActionChip(
-                label: Text(option),
-                avatar: isSelected ? Icon(Icons.check, size: 18, color: theme.colorScheme.onPrimary) : null,
-                backgroundColor: isSelected ? theme.colorScheme.primary : theme.chipTheme.backgroundColor,
-                labelStyle: TextStyle(
-                  color: isSelected ? theme.colorScheme.onPrimary : theme.textTheme.bodyMedium?.color,
-                ),
-                side: isSelected ? null : BorderSide(color: theme.dividerColor),
+                label: Text(option, style: TextStyle(color: isSelected ? colorScheme.onPrimaryContainer : colorScheme.onSurface.withOpacity(0.8))),
+                avatar: isSelected ? Icon(Icons.check, size: 18, color: colorScheme.onPrimaryContainer) : null,
+                backgroundColor: isSelected ? colorScheme.primaryContainer : colorScheme.surfaceVariant.withOpacity(0.5),
+                shape: StadiumBorder(side: BorderSide(color: colorScheme.outline.withOpacity(0.3))),
                 onPressed: () {
                   setState(() {
                     _selectedDurationOptions[complaintId] = option;
-                    controller.clear(); // Clear custom field when option is selected
-                    complaint.duration = option; // Update model immediately
+                    controller.clear();
+                    complaint.duration = option;
                   });
                 },
               );
             }).toList(),
           ),
-          const SizedBox(height: 16),
-          TextField(
+        ),
+        const SizedBox(height: 16),
+        // Use GlassContainer for the custom text field
+        GlassContainer(
+           isDense: true, // Maybe make input fields denser
+           child: TextField(
             controller: controller,
             decoration: InputDecoration(
               hintText: 'Or enter a specific duration...',
+              border: InputBorder.none,
+              hintStyle: TextStyle(color: theme.hintColor.withOpacity(0.7)),
               prefixIcon: _selectedDurationOptions[complaintId] != null
                   ? IconButton(
                       icon: Icon(Icons.clear, size: 20, color: theme.hintColor),
@@ -237,88 +248,82 @@ class _ComplaintDetailsScreenState extends State<ComplaintDetailsScreen> {
                       },
                     )
                   : null,
+              contentPadding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 16.0),
             ),
-            style: AppTheme.bodyStyle,
+            style: AppTheme.bodyStyle.copyWith(color: colorScheme.onSurface),
             onChanged: (value) {
-              if (_selectedDurationOptions[complaintId] != null) {
-                setState(() {
-                  _selectedDurationOptions[complaintId] = null;
-                });
-              }
-              complaint.duration = value;
+               if (_selectedDurationOptions[complaintId] != null) {
+                  setState(() {
+                     _selectedDurationOptions[complaintId] = null;
+                  });
+               }
+               complaint.duration = value;
             },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
   
   Widget _buildSeveritySection(ChiefComplaint complaint, ThemeData theme) {
-    return GlassContainer(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'How severe is it currently?',
-            style: AppTheme.subheadingStyle,
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final complaintId = complaint.id;
+    final colorScheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'How severe is it?',
+          style: AppTheme.subheadingStyle,
+        ),
+        const SizedBox(height: 16),
+        // Use GlassContainer for chips
+        GlassContainer(
+           child: Wrap(
+            spacing: 8.0,
+            runSpacing: 8.0,
             children: _severityOptions.map((option) {
               final isSelected = complaint.severity == option;
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isSelected ? theme.colorScheme.primary : theme.colorScheme.surface,
-                      foregroundColor: isSelected ? theme.colorScheme.onPrimary : theme.colorScheme.primary,
-                      elevation: isSelected ? 2 : 0,
-                      padding: const EdgeInsets.symmetric(vertical: 12), // Adjust padding
-                      textStyle: AppTheme.bodyStyle.copyWith(fontWeight: FontWeight.w500),
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        // Update the specific complaint being viewed
-                         widget.complaints[_currentIndex].severity = option; 
-                      });
-                    },
-                    child: Text(option),
-                  ),
-                ),
+              return ActionChip(
+                label: Text(option, style: TextStyle(color: isSelected ? colorScheme.onPrimaryContainer : colorScheme.onSurface.withOpacity(0.8))),
+                avatar: isSelected ? Icon(Icons.check, size: 18, color: colorScheme.onPrimaryContainer) : null,
+                backgroundColor: isSelected ? colorScheme.primaryContainer : colorScheme.surfaceVariant.withOpacity(0.5),
+                 shape: StadiumBorder(side: BorderSide(color: colorScheme.outline.withOpacity(0.3))),
+                onPressed: () {
+                  setState(() {
+                    complaint.severity = option;
+                  });
+                },
               );
             }).toList(),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
   
   Widget _buildFrequencySection(ChiefComplaint complaint, TextEditingController controller, ThemeData theme) {
     final complaintId = complaint.id;
-    return GlassContainer(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'How often does it occur?',
-            style: AppTheme.subheadingStyle,
-          ),
-          const SizedBox(height: 16),
-          Wrap(
+    final colorScheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'How often does it occur?',
+          style: AppTheme.subheadingStyle,
+        ),
+        const SizedBox(height: 16),
+        // Use GlassContainer for chips
+        GlassContainer(
+           child: Wrap(
             spacing: 8.0,
             runSpacing: 8.0,
             children: _frequencyOptions.map((option) {
               final isSelected = _selectedFrequencyOptions[complaintId] == option;
               return ActionChip(
-                label: Text(option),
-                avatar: isSelected ? Icon(Icons.check, size: 18, color: theme.colorScheme.onPrimary) : null,
-                backgroundColor: isSelected ? theme.colorScheme.primary : theme.chipTheme.backgroundColor,
-                labelStyle: TextStyle(
-                  color: isSelected ? theme.colorScheme.onPrimary : theme.textTheme.bodyMedium?.color,
-                ),
-                side: isSelected ? null : BorderSide(color: theme.dividerColor),
+                label: Text(option, style: TextStyle(color: isSelected ? colorScheme.onPrimaryContainer : colorScheme.onSurface.withOpacity(0.8))),
+                avatar: isSelected ? Icon(Icons.check, size: 18, color: colorScheme.onPrimaryContainer) : null,
+                backgroundColor: isSelected ? colorScheme.primaryContainer : colorScheme.surfaceVariant.withOpacity(0.5),
+                 shape: StadiumBorder(side: BorderSide(color: colorScheme.outline.withOpacity(0.3))),
                 onPressed: () {
                   setState(() {
                     _selectedFrequencyOptions[complaintId] = option;
@@ -329,119 +334,138 @@ class _ComplaintDetailsScreenState extends State<ComplaintDetailsScreen> {
               );
             }).toList(),
           ),
-          const SizedBox(height: 16),
-          TextField(
+        ),
+        const SizedBox(height: 16),
+        // Use GlassContainer for custom text field
+        GlassContainer(
+           isDense: true,
+           child: TextField(
             controller: controller,
             decoration: InputDecoration(
-              hintText: 'Or describe the frequency...',
-              prefixIcon: _selectedFrequencyOptions[complaintId] != null
-                  ? IconButton(
-                      icon: Icon(Icons.clear, size: 20, color: theme.hintColor),
-                      onPressed: () {
-                        setState(() {
-                          _selectedFrequencyOptions[complaintId] = null;
-                        });
-                      },
-                    )
-                  : null,
+              hintText: 'Or enter a specific frequency...',
+              border: InputBorder.none,
+              hintStyle: TextStyle(color: theme.hintColor.withOpacity(0.7)),
+               contentPadding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 16.0),
             ),
-            style: AppTheme.bodyStyle,
+            style: AppTheme.bodyStyle.copyWith(color: colorScheme.onSurface),
             onChanged: (value) {
               if (_selectedFrequencyOptions[complaintId] != null) {
-                  setState(() {
-                    _selectedFrequencyOptions[complaintId] = null;
-                  });
-              }
-              complaint.frequency = value;
+                 setState(() {
+                   _selectedFrequencyOptions[complaintId] = null;
+                 });
+               }
+               complaint.frequency = value;
             },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Widget _buildAdditionalDetailsSection(ChiefComplaint complaint, TextEditingController controller, ThemeData theme) {
-    return GlassContainer(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Anything else to add?',
-            style: AppTheme.subheadingStyle,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '(e.g., What makes it better or worse? Any associated feelings?)',
-            style: AppTheme.captionStyle.copyWith(color: theme.hintColor),
-          ),
-          const SizedBox(height: 16),
-          TextField(
+    final colorScheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Any additional details?',
+          style: AppTheme.subheadingStyle,
+        ),
+        const SizedBox(height: 16),
+        // Use GlassContainer for text field
+        GlassContainer(
+          isDense: true,
+          child: TextField(
             controller: controller,
-            decoration: const InputDecoration(
-              hintText: 'Enter any other details here...',
-            ),
-            style: AppTheme.bodyStyle,
-            maxLines: 3,
+            maxLines: 4,
             textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              hintText: 'E.g., location, triggers, what makes it better/worse...',
+              border: InputBorder.none,
+              hintStyle: TextStyle(color: theme.hintColor.withOpacity(0.7)),
+               contentPadding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 16.0),
+            ),
+             style: AppTheme.bodyStyle.copyWith(color: colorScheme.onSurface),
             onChanged: (value) {
               complaint.additionalDetails = value;
             },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _buildNavigationControls(ThemeData theme) {
-     return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-             Opacity(
-              opacity: _currentIndex > 0 ? 1.0 : 0.0, // Hide if first page
-              child: TextButton.icon(
-                icon: const Icon(Icons.arrow_back_ios),
-                label: const Text('Previous'),
-                onPressed: _currentIndex > 0
-                  ? () {
-                      _pageController.previousPage(
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeInOut,
-                      );
-                    }
-                  : null,
-              ),
-            ),
-            TextButton.icon(
-               label: Text(_currentIndex == widget.complaints.length - 1 ? 'Continue' : 'Next'),
-               icon: const Icon(Icons.arrow_forward_ios),
-               style: TextButton.styleFrom(foregroundColor: theme.colorScheme.primary),
-               onPressed: () {
-                  if (_currentIndex == widget.complaints.length - 1) {
-                     _submitDetails();
-                  } else {
-                     _pageController.nextPage(
+ Widget _buildNavigationControls(ThemeData theme) {
+    // Use GlassContainer for the bottom navigation area
+    return GlassContainer(
+       borderRadius: 0, // No border radius for bottom bar
+       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
+       margin: EdgeInsets.zero,
+       isDense: true,
+       child: Row(
+         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+         children: [
+           // Previous Button
+           IconButton(
+             icon: Icon(Icons.arrow_back_ios_new_rounded, color: _currentIndex > 0 ? theme.colorScheme.primary : theme.disabledColor),
+             onPressed: _currentIndex > 0
+                 ? () {
+                     _pageController.previousPage(
                        duration: const Duration(milliseconds: 300),
-                       curve: Curves.easeInOut,
+                       curve: Curves.easeOut,
                      );
-                  }
-               },
-             ),
-          ],
-        ),
-      );
-   }
-
-   void _submitDetails() {
-      _updateComplaintDetails(); // Ensure all data is captured
-      Navigator.push(
-         context,
-         MaterialPageRoute(
-           builder: (context) => FollowUpQuestionsScreen(
-             complaints: widget.complaints,
+                   }
+                 : null,
            ),
-         ),
-       );
-   }
+           // Dots Indicator
+           Row(
+             mainAxisAlignment: MainAxisAlignment.center,
+             children: List.generate(widget.complaints.length, (index) {
+               return Container(
+                 width: 8.0,
+                 height: 8.0,
+                 margin: const EdgeInsets.symmetric(horizontal: 4.0),
+                 decoration: BoxDecoration(
+                   shape: BoxShape.circle,
+                   color: _currentIndex == index
+                       ? theme.colorScheme.primary
+                       : theme.hintColor.withOpacity(0.4),
+                 ),
+               );
+             }),
+           ),
+           // Next/Submit Button
+           if (_currentIndex < widget.complaints.length - 1)
+             IconButton(
+               icon: Icon(Icons.arrow_forward_ios_rounded, color: theme.colorScheme.primary),
+               onPressed: () {
+                 _pageController.nextPage(
+                   duration: const Duration(milliseconds: 300),
+                   curve: Curves.easeOut,
+                 );
+               },
+             )
+           else // Last page - Show Submit Button
+             IconButton(
+               icon: Icon(Icons.check_circle_rounded, color: theme.colorScheme.primary, size: 28),
+               tooltip: 'Continue to Questions',
+               onPressed: _submitDetails, 
+             ),
+         ],
+       ),
+     );
+  }
+
+  void _submitDetails() {
+    _updateComplaintDetails();
+    // Navigate to Follow Up Questions Screen
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FollowUpQuestionsScreen(
+          complaints: widget.complaints,
+        ),
+      ),
+    );
+  }
 } 

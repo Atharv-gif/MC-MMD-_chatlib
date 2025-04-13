@@ -4,6 +4,7 @@ import 'package:animate_do/animate_do.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'dart:ui';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/app_theme.dart';
 import '../widgets/glass_container.dart';
@@ -11,41 +12,69 @@ import '../services/theme_provider.dart';
 import 'diagnosis/diagnosis_screen.dart';
 import 'medical_records/medical_records_screen.dart';
 import 'period_tracker/period_tracker_screen.dart';
+import 'settings_screen.dart';
+import 'water_reminder/water_reminder_screen.dart';
+import 'reminder_list_screen.dart';
+import 'ask_question/ask_question_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  void _askMedicalQuestion(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Ask a Medical Question - Coming Soon!'), duration: Duration(seconds: 2)),
-    );
-    // TODO: Implement Ask Question functionality
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String _userName = "User"; // Default name
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserName();
   }
 
-  // Placeholder function for Water Reminder action
+  Future<void> _loadUserName() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _userName = prefs.getString('userName') ?? "User"; // Load name or use default
+    });
+  }
+
+  void _askMedicalQuestion(BuildContext context) {
+    // Navigate to the chat screen
+    _navigateToScreen(context, const AskQuestionScreen());
+    // ScaffoldMessenger.of(context).showSnackBar(
+    //   const SnackBar(content: Text('Ask a Medical Question - Coming Soon!'), duration: Duration(seconds: 2)),
+    // );
+    // TODO: Implement Ask Question functionality // - Can remove this TODO now
+  }
+
   void _waterReminder(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Water Reminder - Coming Soon!'), duration: Duration(seconds: 2)),
-    );
+     _navigateToScreen(context, const WaterReminderScreen());
+    // ScaffoldMessenger.of(context).showSnackBar(
+    //   const SnackBar(content: Text('Water Reminder - Coming Soon!'), duration: Duration(seconds: 2)),
+    // );
     // TODO: Implement Water Reminder screen/functionality
   }
 
   // Placeholder function for Medication Reminder action
-  void _medicationReminder(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Medication Reminder - Coming Soon!'), duration: Duration(seconds: 2)),
-    );
-    // TODO: Implement Medication Reminder screen/functionality
-  }
+  // void _medicationReminder(BuildContext context) {
+  //   ScaffoldMessenger.of(context).showSnackBar(
+  //     const SnackBar(content: Text('Medication Reminder - Coming Soon!'), duration: Duration(seconds: 2)),
+  //   );
+  //   // TODO: Implement Medication Reminder screen/functionality
+  // }
 
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
-    WidgetsBinding.instance.addPostFrameCallback((_) { 
-      themeProvider.setToPeriodTrackerTheme(false);
+    // Ensure default theme is set when HomeScreen builds (safer approach)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) { // Check if widget is still mounted
+        themeProvider.setToPeriodTrackerTheme(false);
+      }
     });
-    
-    String userName = "User"; // Placeholder for actual user name
+
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
@@ -80,8 +109,9 @@ class HomeScreen extends StatelessWidget {
                     size: 26,
                   ),
                   onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Settings - Coming Soon!'), duration: Duration(seconds: 2)),
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const SettingsScreen()),
                     );
                   },
                 ),
@@ -147,7 +177,7 @@ class HomeScreen extends StatelessWidget {
                           const SizedBox(width: 15),
                           Expanded(
                             child: Text(
-                              'Hi $userName!\nHow can I help you?',
+                              'Hi $_userName!\nHow can I help you?',
                               style: textTheme.titleLarge?.copyWith(
                                 color: colorScheme.onPrimary.withOpacity(0.95),
                                 height: 1.35,
@@ -213,7 +243,7 @@ class HomeScreen extends StatelessWidget {
                   title: 'Medication Reminder',
                   description: 'Never miss a dose',
                   icon: Icons.medication_outlined,
-                  onTap: () => _medicationReminder(context),
+                  onTap: () => _navigateToScreen(context, const ReminderListScreen()),
                 ),
               ),
               const SizedBox(height: 25),
@@ -237,9 +267,15 @@ class HomeScreen extends StatelessWidget {
                   title: 'Period Tracker',
                   description: 'View calendar & log cycles',
                   icon: Icons.calendar_month_outlined,
-                  onTap: () {
+                  onTap: () async { // Make onTap async
+                    // Set theme BEFORE navigating
                     themeProvider.setToPeriodTrackerTheme(true);
-                    _navigateToScreen(context, const PeriodTrackerScreen());
+                    // Await navigation result
+                    await _navigateToScreen(context, const PeriodTrackerScreen());
+                    // Reset theme AFTER navigating back
+                    if (mounted) { // Check if widget is still mounted before resetting
+                      themeProvider.setToPeriodTrackerTheme(false);
+                    }
                   },
                   isPeriodTrackerThemed: true,
                 ),
@@ -323,21 +359,10 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  void _navigateToScreen(BuildContext context, Widget screen) {
-    Navigator.push(
+  Future<void> _navigateToScreen(BuildContext context, Widget screen) async {
+    await Navigator.push(
       context,
-      PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => screen,
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          const begin = Offset(1.0, 0.0);
-          const end = Offset.zero;
-          const curve = Curves.easeOutCubic;
-          var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-          var offsetAnimation = animation.drive(tween);
-          return SlideTransition(position: offsetAnimation, child: child);
-        },
-        transitionDuration: const Duration(milliseconds: 400),
-      ),
+      MaterialPageRoute(builder: (context) => screen),
     );
   }
 } 

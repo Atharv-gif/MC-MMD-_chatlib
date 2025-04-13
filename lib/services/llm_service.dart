@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import '../models/chief_complaint.dart';
+import '../models/chat_message.dart';
 
 class LLMService {
   // TODO: Replace with your actual API endpoint
@@ -136,7 +137,11 @@ class LLMService {
           "Do you have any known allergies or chronic conditions?"
         ]
         ''';
+      } else if (prompt.contains('Conversation History')) {
+         // Mock response for chat
+         return "This is a mock response. Remember, I am an AI assistant and cannot provide medical advice. Please consult a healthcare professional for any health concerns.";
       } else {
+        // Mock response for diagnosis
         return '''
         {
           "primaryDiagnosis": "Viral Upper Respiratory Infection (Mock)",
@@ -147,5 +152,37 @@ class LLMService {
         }
         ''';
       }
+  }
+
+  // --- NEW METHOD for Chatbot --- 
+  static Future<String> getChatResponse(List<ChatMessage> history) async {
+     try {
+      // Format history for the prompt (adjust based on API needs)
+       final String historyString = history.map((msg) =>
+        "${msg.role.name.toUpperCase()}: ${msg.text}"
+       ).join("\n");
+
+      // Construct a prompt suitable for a conversational AI
+      final String prompt = '''
+You are Cortico, a helpful medical information assistant. 
+Provide informative and safe responses to medical queries. 
+Disclaimer: Remind the user you are an AI and cannot provide a real diagnosis or replace a doctor.
+
+Conversation History:
+$historyString
+
+AI:'''; // Prompt the AI for its next turn
+
+      // Call the API (using the existing helper, which includes mock logic)
+      final String response = await _callLLMApi(prompt);
+      
+      // You might need to parse the response differently if the API returns JSON
+      // For now, assume the helper returns the plain text response.
+      return response.trim(); 
+
+    } catch (e) {
+      debugPrint('Error getting chat response: $e');
+      return "I encountered an error. Please try again later or check the API configuration.";
+    }
   }
 }
