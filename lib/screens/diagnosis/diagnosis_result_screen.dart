@@ -139,7 +139,9 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
           ),
           const SizedBox(height: 30),
           _buildDisclaimer(theme),
-           const SizedBox(height: 20),
+          const SizedBox(height: 30),
+          _buildAppointmentButtons(context, theme),
+          const SizedBox(height: 20),
         ],
       ),
     );
@@ -339,4 +341,64 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
         ),
     );
   }
-} 
+
+  Widget _buildAppointmentButtons(BuildContext context, ThemeData theme) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Next Steps',
+          style: AppTheme.subheadingStyle.copyWith(color: theme.colorScheme.onSurface),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.video_call_outlined),
+                label: const Text('Teleconsultation'),
+                onPressed: () {
+                  debugPrint('Teleconsultation button pressed');
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Teleconsultation booking not implemented yet.')),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.colorScheme.primary,
+                  foregroundColor: theme.colorScheme.onPrimary,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.directions_walk_outlined),
+                label: const Text('Walk-in'),
+                onPressed: () {
+                  debugPrint('Walk-in button pressed');
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Walk-in appointment booking not implemented yet.')),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.colorScheme.secondary,
+                  foregroundColor: theme.colorScheme.onSecondary,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
