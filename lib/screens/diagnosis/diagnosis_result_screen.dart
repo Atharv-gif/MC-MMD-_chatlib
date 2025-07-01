@@ -3,6 +3,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/glass_container.dart';
 import '../../models/chief_complaint.dart';
 import '../../services/llm_service.dart';
+import '../appointments/appointment_booking_screen.dart';
 
 class DiagnosisResultScreen extends StatefulWidget {
   final List<ChiefComplaint> complaints;
@@ -358,10 +359,9 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                 icon: const Icon(Icons.video_call_outlined),
                 label: const Text('Teleconsultation'),
                 onPressed: () {
-                  debugPrint('Teleconsultation button pressed');
-                  if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Teleconsultation booking not implemented yet.')),
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const AppointmentBookingScreen()),
                   );
                 },
                 style: ElevatedButton.styleFrom(
@@ -380,10 +380,9 @@ class _DiagnosisResultScreenState extends State<DiagnosisResultScreen> {
                 icon: const Icon(Icons.directions_walk_outlined),
                 label: const Text('Walk-in'),
                 onPressed: () {
-                  debugPrint('Walk-in button pressed');
-                  if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Walk-in appointment booking not implemented yet.')),
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const AppointmentBookingScreen()),
                   );
                 },
                 style: ElevatedButton.styleFrom(
