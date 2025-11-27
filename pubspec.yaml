@@ -19,7 +19,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.2.5 <4.0.0'
+  sdk: '>=3.4.0 <4.0.0'
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -30,6 +30,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
+  #chat lib
+  flutter_chat_ui: ^1.6.8
+  flutter_chat_types: ^3.4.2
 
   # UI & Animation
   cupertino_icons: ^1.0.6
@@ -53,7 +57,7 @@ dependencies:
   # Other Utilities
   intl: ^0.19.0 # For date/time formatting
   timezone: ^0.9.3 # Added for notification scheduling
-  file_picker: ^10.2.0
+  file_picker: ^8.3.2
   # Add other necessary dependencies here
 
 dev_dependencies:

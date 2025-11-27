@@ -74,7 +74,7 @@ class AppTheme {
         titleTextStyle: headingStyle.copyWith(color: colorScheme.primary, fontSize: 20),
         iconTheme: IconThemeData(color: colorScheme.primary, size: 24),
       ),
-      cardTheme: CardThemeData(
+      cardTheme: CardTheme(
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20), // Smoother radius
